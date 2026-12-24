@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InDefence News 47</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0a1510;color:#eef5f1;font-family:Arial,sans-serif}
+#intro{position:fixed;inset:0;z-index:9;background:#050b08;display:flex;align-items:center;justify-content:center}
+#bolt{position:absolute;inset:0;width:100%;height:100%}
+#logo{position:relative;width:85%;max-width:360px}
+#skip{position:absolute;top:14px;right:14px;background:none;color:#9fb8ad;border:1px solid #2c4a3b;padding:6px 12px;border-radius:6px}
+header{background:#12261c;padding:14px;text-align:center;border-bottom:2px solid #ff9933}
+#hdrLogo svg{width:190px}
+.yt{display:inline-block;background:#f00;color:#fff;text-decoration:none;padding:10px 18px;border-radius:6px;font-weight:bold}
+main{max-width:700px;margin:auto;padding:14px}
+h2{font-size:18px;color:#ff9933}
+.card{background:#14291f;border-left:4px solid #138808;padding:12px;margin-bottom:12px;border-radius:6px}
+.card h3{margin:0 0 6px}
+.card p{line-height:1.6;white-space:pre-wrap}
+.card img{width:100%;border-radius:6px}
+.small{color:#8fb89c;font-size:12px}
+footer{text-align:center;padding:18px;color:#8fb89c;font-size:13px}
+</style>
+</head>
+<body>
+<div id="intro">
+  <canvas id="bolt"></canvas>
+  <button id="skip">Skip</button>
+  <div id="logo">
+    <svg viewBox="0 0 380 240" width="100%">
+      <polygon points="190,20 260,60 260,140 190,180 120,140 120,60" fill="#0b1f17" stroke="#ff9933" stroke-width="3"/>
+      <polygon points="190,34 248,67 248,133 190,166 132,133 132,67" fill="none" stroke="#138808" stroke-width="2"/>
+      <text x="190" y="122" text-anchor="middle" font-size="58" font-weight="bold" fill="#fff">47</text>
+      <path d="M260 80H320L336 96H356M120 120H60L44 104H24" fill="none" stroke="#00e5ff" stroke-width="2"/>
+      <text x="190" y="218" text-anchor="middle" font-size="24" font-weight="bold" fill="#fff">InDefence News 47</text>
+    </svg>
+  </div>
+</div>
+
+<header>
+  <div id="hdrLogo"></div>
+  <p>Sena aur Raksha ki taaza khabrein</p>
+  <a class="yt" href="https://youtube.com/@indabhi_47" target="_blank">▶ YouTube Channel</a>
+</header>
+<main>
+  <h2>Taaza Khabrein</h2>
+  <div id="news">Load ho raha hai...</div>
+</main>
+<footer>© InDefence News 47</footer>
+
+<script>
+var intro = document.getElementById("intro");
+document.getElementById("hdrLogo").innerHTML = document.getElementById("logo").innerHTML;
+var c = document.getElementById("bolt"), x = c.getContext("2d");
+c.width = innerWidth; c.height = innerHeight;
+var timer = setInterval(function(){
+  x.clearRect(0,0,c.width,c.height);
+  if (Math.random() < 0.5) return;
+  var px = Math.random()*c.width, py = 0;
+  x.strokeStyle = "#8ff3ff"; x.lineWidth = 2; x.beginPath(); x.moveTo(px,py);
+  while (py < c.height) { px += Math.random()*60-30; py += 30; x.lineTo(px,py); }
+  x.stroke();
+}, 120);
+function closeIntro(){ clearInterval(timer); intro.style.display = "none"; }
+document.getElementById("skip").onclick = closeIntro;
+setTimeout(closeIntro, 3000);
+</script>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+var box = document.getElementById("news");
+function add(parent, tag, text, cls){
+  var e = document.createElement(tag);
+  e.textContent = text || "";
+  if (cls) e.className = cls;
+  parent.appendChild(e);
+  return e;
+}
+firebase.initializeApp(firebaseConfig);
+firebase.firestore().collection("news").orderBy("createdAt","desc").limit(50)
+.onSnapshot(function(snap){
+  box.textContent = snap.empty ? "Abhi koi khabar nahi hai." : "";
+  snap.forEach(function(doc){
+    var n = doc.data(), card = add(box,"div","","card");
+    add(card,"h3",n.title);
+    if (n.createdAt) add(card,"div",n.createdAt.toDate().toLocaleDateString("hi-IN"),"small");
+    if (n.image && n.image.indexOf("https://") === 0) add(card,"img").src = n.image;
+    add(card,"p",n.text);
+    if (n.source) add(card,"div","Source: " + n.source,"small");
+  });
+}, function(err){ box.textContent = "Khabar load nahi hui: " + err.message; });
+</script>
+</body>
+</html>
+
