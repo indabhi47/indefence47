@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Admin - InDefence News 47</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:#0a1510;color:#eef5f1;font-family:Arial,sans-serif}
+.wrap{max-width:600px;margin:auto}
+h2{color:#ff9933}
+input,textarea,button{width:100%;padding:12px;margin:6px 0;border-radius:6px;border:1px solid #2c4a3b;font-size:16px}
+input,textarea{background:#14291f;color:#fff}
+button{background:#138808;color:#fff;font-weight:bold}
+.item{background:#14291f;padding:10px;margin:8px 0;border-radius:6px}
+.item button{background:#a11;width:auto;padding:8px 14px}
+#panel{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h2>InDefence News 47 - Admin</h2>
+
+  <div id="login">
+    <input id="email" type="email" placeholder="Email">
+    <input id="pass" type="password" placeholder="Password">
+    <button id="loginBtn">Login</button>
+  </div>
+
+  <div id="panel">
+    <input id="title" placeholder="Khabar ka title">
+    <textarea id="text" rows="6" placeholder="Poori khabar"></textarea>
+    <input id="image" placeholder="Photo ka https link (zaroori nahi)">
+    <input id="source" placeholder="Source (kahan se li)">
+    <button id="postBtn">Post karein</button>
+    <button id="outBtn">Logout</button>
+    <h2>Purani Khabrein</h2>
+    <div id="list"></div>
+  </div>
+  <p id="msg"></p>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+firebase.initializeApp(firebaseConfig);
+var auth = firebase.auth(), db = firebase.firestore(), stop = null;
+function el(id){ return document.getElementById(id); }
+function val(id){ return el(id).value.trim(); }
+function say(t){ el("msg").textContent = t; }
+
+el("loginBtn").onclick = function(){
+  say("Login ho raha hai...");
+  auth.signInWithEmailAndPassword(val("email"), el("pass").value)
+    .then(function(){ say(""); el("pass").value = ""; })
+    .catch(function(e){ say("Login nahi hua: " + e.message); });
+};
+el("outBtn").onclick = function(){ auth.signOut(); };
+
+auth.onAuthStateChanged(function(user){
+  el("login").style.display = user ? "none" : "block";
+  el("panel").style.display = user ? "block" : "none";
+  if (stop) { stop(); stop = null; }
+  if (!user) return;
+  stop = db.collection("news").orderBy("createdAt","desc").limit(50)
+  .onSnapshot(function(snap){
+    el("list").textContent = "";
+    snap.forEach(function(doc){
+      var d = document.createElement("div"), t = document.createElement("p"), b = document.createElement("button");
+      d.className = "item";
+      t.textContent = doc.data().title;
+      b.textContent = "Delete";
+      b.onclick = function(){
+        if (confirm("Yeh khabar delete karein?"))
+          doc.ref.delete().catch(function(e){ say("Delete nahi hui: " + e.message); });
+      };
+      d.appendChild(t); d.appendChild(b); el("list").appendChild(d);
+    });
+  }, function(e){ say("Error: " + e.message); });
+});
+
+el("postBtn").onclick = function(){
+  if (!val("title") || !val("text")) { say("Title aur khabar dono likhein."); return; }
+  el("postBtn").disabled = true;
+  say("Post ho rahi hai...");
+  db.collection("news").add({
+    title: val("title"), text: val("text"), image: val("image"), source: val("source"),
+    createdAt: firebase.firestore.FieldValue.serverTimestamp()
+  }).then(function(){
+    ["title","text","image","source"].forEach(function(i){ el(i).value = ""; });
+    say("Post ho gayi!");
+  }).catch(function(e){ say("Post nahi hui: " + e.message); })
+  .then(function(){ el("postBtn").disabled = false; });
+};
+</script>
+</body>
+</html>
